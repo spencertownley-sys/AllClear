@@ -1,14 +1,25 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
+
+const DESCRIPTION = SITE_DESCRIPTION;
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: 'NimbusWatch', template: '%s · NimbusWatch' },
-  description:
-    'One calm dashboard for weather, wildfire, earthquake, air-quality and official-alert status at the places you care about — every fact sourced from NWS, NASA FIRMS, USGS and AirNow.',
+  description: DESCRIPTION,
   applicationName: 'NimbusWatch',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon.svg' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+  },
+  openGraph: { type: 'website', siteName: SITE_NAME, description: DESCRIPTION, images: [OG_IMAGE] },
+  twitter: { card: 'summary_large_image', images: [OG_IMAGE.url] },
   appleWebApp: { capable: true, title: 'NimbusWatch', statusBarStyle: 'default' },
 };
 

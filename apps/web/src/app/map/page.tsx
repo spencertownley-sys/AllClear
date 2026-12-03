@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { getOptionalUser } from '@/lib/supabase/server';
 import { LiveMap } from '@/components/map/live-map';
 import { PageHeader } from '@/components/ui/page-header';
+import { publicPageMetadata } from '@/lib/site';
 
-export const metadata: Metadata = { title: 'Live map' };
+export const metadata: Metadata = publicPageMetadata('/map', 'Live map', 'Live map of current earthquakes, wildfires and fire perimeters, tropical storms and smoke plumes, from USGS, NASA FIRMS, NIFC, the National Hurricane Center and NOAA.');
 
 export default async function MapPage() {
   const user = await getOptionalUser();

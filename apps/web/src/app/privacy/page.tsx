@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { getOptionalUser } from '@/lib/supabase/server';
 import { AppShell } from '@/components/nav/app-shell';
 import { SiteFooter } from '@/components/nav/site-footer';
+import { publicPageMetadata } from '@/lib/site';
 
-export const metadata: Metadata = { title: 'Privacy Policy' };
+export const metadata: Metadata = publicPageMetadata('/privacy', 'Privacy Policy');
 
 export default async function PrivacyPage() {
   const user = await getOptionalUser();

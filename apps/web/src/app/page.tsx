@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowRight, Bell, MapPinned, ShieldCheck, Layers } from 'lucide-react';
@@ -7,6 +8,24 @@ import { AppShell } from '@/components/nav/app-shell';
 import { Button } from '@/components/ui/button';
 import { LiveMap } from '@/components/map/live-map';
 import { SiteFooter } from '@/components/nav/site-footer';
+import { publicPageMetadata, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
+
+const TITLE = 'NimbusWatch: hazard and weather alerts for your places';
+
+export const metadata: Metadata = { ...publicPageMetadata('/', TITLE), title: { absolute: TITLE } };
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  applicationCategory: 'WeatherApplication',
+  operatingSystem: 'Web',
+  browserRequirements: 'Requires JavaScript',
+  image: `${SITE_URL}/og.jpg`,
+  inLanguage: 'en',
+};
 
 /** Marketing / landing (logged out). Logged-in users go straight to their dashboard. */
 export default async function LandingPage() {
@@ -15,6 +34,7 @@ export default async function LandingPage() {
 
   return (
     <AppShell user={null}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <section className="grid items-center gap-8 py-6 md:grid-cols-2 md:py-12">
         <div className="flex flex-col gap-5">
           <span className="inline-flex w-fit items-center gap-2 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary">

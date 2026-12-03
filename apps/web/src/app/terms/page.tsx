@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { getOptionalUser } from '@/lib/supabase/server';
 import { AppShell } from '@/components/nav/app-shell';
 import { SiteFooter } from '@/components/nav/site-footer';
+import { publicPageMetadata } from '@/lib/site';
 
-export const metadata: Metadata = { title: 'Terms of Service' };
+export const metadata: Metadata = publicPageMetadata('/terms', 'Terms of Service');
 
 export default async function TermsPage() {
   const user = await getOptionalUser();
