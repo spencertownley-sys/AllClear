@@ -29,7 +29,7 @@ export function LocationCard({ location, summary, error }: LocationCardProps) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="flex items-center gap-1.5 truncate text-lg font-semibold text-slate-900">
-              {location.is_primary ? <Star className="h-4 w-4 shrink-0 fill-accent text-accent" aria-label="Primary location" /> : null}
+              {location.is_primary ? <Star className="h-4 w-4 shrink-0 fill-accent text-accent" role="img" aria-label="Primary location" /> : null}
               {location.label}
             </h2>
             {place ? <p className="truncate text-sm text-slate-500">{place}</p> : null}

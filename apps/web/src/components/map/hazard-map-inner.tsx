@@ -138,7 +138,7 @@ function RadarTimeControl({
         type="button"
         onClick={onToggle}
         aria-label={playing ? 'Pause radar animation' : 'Play radar animation'}
-        className="rounded px-1.5 py-0.5 font-medium text-primary hover:bg-primary-soft"
+        className="inline-flex min-h-6 min-w-6 items-center justify-center rounded px-1.5 font-medium text-primary hover:bg-primary-soft"
       >
         {playing ? '⏸' : '▶'}
       </button>
