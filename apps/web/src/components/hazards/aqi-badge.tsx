@@ -13,7 +13,8 @@ const TONE_MAP: Record<AqiTone, 'good' | 'warning' | 'danger' | 'purple' | 'maro
 export function AqiBadge({ aqi }: { aqi: number }) {
   const category = aqiCategory(aqi);
   return (
-    <Badge tone={TONE_MAP[category.tone]}>
+    // Long category names ("Unhealthy for Sensitive Groups") may wrap rather than overflow at 320px (WCAG 1.4.10).
+    <Badge tone={TONE_MAP[category.tone]} className="whitespace-normal">
       AQI {aqi} · {category.name}
     </Badge>
   );
