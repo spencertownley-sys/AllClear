@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 import { hasSupabaseConfig } from '@/lib/env';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,6 +42,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
 
+  // The Supabase client (~65 KB gzipped) is only needed to submit, so it is its own chunk: fetched when
+  // the visitor starts on the form (or at the latest on submit), not with the page or a link prefetch.
+  function loadSupabase() {
+    return import('@/lib/supabase/client');
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const ee = validateEmail(email);
@@ -56,8 +61,14 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
     setSubmitting(true);
     setFormError(null);
-    const supabase = createClient();
     try {
+      let supabase;
+      try {
+        supabase = (await loadSupabase()).createClient();
+      } catch {
+        setFormError('We couldn’t reach NimbusWatch. Check your connection and try again.');
+        return;
+      }
       if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -100,7 +111,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} onFocus={() => void loadSupabase().catch(() => undefined)} noValidate className="flex flex-col gap-4">
       <Field id="email" label="Email" error={emailError}>
         <Input
           id="email"
