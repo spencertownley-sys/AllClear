@@ -318,7 +318,7 @@ export async function loadWeather(supabase: ServerSupabaseClient, ctx: LayerCont
     extended_stale: row.extended_fetched_at ? isStale('open_meteo', row.extended_fetched_at) : extHourly.length > 0,
     outlook_fetched_at: row.outlook_fetched_at ?? null,
     uv,
-    time_zone: row.time_zone ?? null,
+    time_zone: safeTimeZone(row.time_zone),
   };
 }
 

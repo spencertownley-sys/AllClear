@@ -123,7 +123,8 @@ The core aggregation endpoint — returns current hazard data for every enabled 
   "weather": {
     "current": { "temp_f": 62, "conditions": "Cloudy", "source": "nws", "fetched_at": "..." },
     "hourly": [ { "time": "...", "temp_f": 61, "conditions": "..." } ],
-    "daily": [ { "date": "...", "high_f": 68, "low_f": 54, "conditions": "..." } ]
+    "daily": [ { "date": "...", "high_f": 68, "low_f": 54, "conditions": "..." } ],
+    "time_zone": "America/Los_Angeles"
   },
   "wildfire": {
     "hotspots": [ { "latitude": 47.9, "longitude": -122.1, "distance_miles": 18, "source": "firms" } ],
@@ -135,6 +136,8 @@ The core aggregation endpoint — returns current hazard data for every enabled 
 }
 ```
 Each top-level key is present only if that layer is enabled for the location, except `official_alerts`, which is always present (as an empty array if none are active).
+
+`weather.time_zone` is the IANA time zone of the cached forecast point (reported by NWS or Open-Meteo), or `null` when unknown. It comes from the weather cache like everything else here. All timestamps stay in ISO 8601 with an offset; clients use `time_zone` to show hazard times in the place's local time.
 
 **Errors:** 401, 403 (location belongs to another user), 404
 
