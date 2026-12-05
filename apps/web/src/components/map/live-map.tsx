@@ -183,7 +183,8 @@ export function LiveMap({ teaser = false, loggedIn = false, className }: LiveMap
 
   if (teaser) {
     return (
-      <div className={cn('relative h-full w-full overflow-hidden rounded-card', className)} aria-hidden>
+      // Decorative preview: inert keeps its Leaflet attribution links out of the Tab order and the accessibility tree.
+      <div className={cn('relative h-full w-full overflow-hidden rounded-card', className)} aria-hidden inert>
         <HazardMap center={US_CENTER} zoom={4} interactive={false} fires={fires} quakes={quakes} perimeters={perimeters} storms={storms} smoke={smoke} />
       </div>
     );
