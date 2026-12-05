@@ -78,7 +78,7 @@ export function AlertList({ alerts, locationId, checkins }: Props) {
               </div>
               {a.headline ? <p className="mt-1 text-sm text-slate-800">{a.headline}</p> : null}
               {a.instruction ? <p className="mt-2 text-sm text-slate-700">{a.instruction}</p> : null}
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-600">
                 {a.sender ? `${a.sender} · ` : ''}
                 {a.expires_at ? `expires ${formatDateTime(a.expires_at)}` : ''}
               </p>
