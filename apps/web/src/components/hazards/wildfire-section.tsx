@@ -79,7 +79,7 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
 
         {perimeters.length > 0 ? (
           <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Mapped perimeters</h4>
+            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Mapped perimeters</h3>
             <ul className="divide-y divide-slate-100" aria-label="Active fire perimeters">
               {perimeters.map((p) => (
                 <li key={p.id} className="flex flex-col gap-0.5 py-2 text-sm">
@@ -102,7 +102,7 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
 
         {incidents.length > 0 ? (
           <div>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Named incidents</h4>
+            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Named incidents</h3>
             <ul className="divide-y divide-slate-100" aria-label="Named incidents">
               {incidents.map((i) => (
                 <li key={i.id} className="flex flex-col gap-0.5 py-2 text-sm">
@@ -151,9 +151,9 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
 
         {smoke.length > 0 ? (
           <div>
-            <h4 className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <h3 className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <CloudFog className="h-3.5 w-3.5" aria-hidden /> Smoke plumes
-            </h4>
+            </h3>
             <ul className="divide-y divide-slate-100" aria-label="Satellite smoke plumes">
               {smoke.map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -178,9 +178,9 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
 
         <div className="rounded-card border border-slate-200 bg-slate-50 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <History className="h-3.5 w-3.5" aria-hidden /> Fire history · last {history_years} years
-            </h4>
+            </h3>
             <div className="inline-flex rounded-control border border-slate-300 bg-white p-0.5" role="group" aria-label="How far back to look">
               {FIRE_HISTORY_YEAR_OPTIONS.map((years) => (
                 <Link
