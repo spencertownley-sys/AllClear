@@ -331,6 +331,10 @@ export function LiveMap({ teaser = false, loggedIn = false, className }: LiveMap
         </div>
       </div>
 
+      <p role="status" className="sr-only">
+        {searchResult ? `Map moved to ${searchResult.display_name}` : ''}
+      </p>
+
       {searchError ? (
         <p role="alert" className="text-sm text-alert-foreground">
           {searchError}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { toast } from 'sonner';
@@ -25,6 +25,14 @@ interface WizardProps {
 export function AddLocationWizard({ firstTime, initial }: WizardProps) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
+  // When the step changes, the button that was pressed is gone: move focus to the new step's heading.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    headingRef.current?.focus();
+  }, [step]);
   const [selected, setSelected] = useState<GeocodeResult | null>(
     initial
       ? {
@@ -110,10 +118,12 @@ export function AddLocationWizard({ firstTime, initial }: WizardProps) {
               }
               aria-current={step === n ? 'step' : undefined}
             >
-              {step > n ? <Check className="h-4 w-4" aria-hidden /> : n}
+              {step > n ? <Check className="h-4 w-4" aria-hidden /> : <span aria-hidden>{n}</span>}
             </span>
             <span className={step === n ? 'font-medium text-slate-900' : 'text-slate-500'}>
+              <span className="sr-only">Step {n}: </span>
               {n === 1 ? 'Where' : 'What to watch'}
+              {step > n ? <span className="sr-only"> (done)</span> : null}
             </span>
             {n === 1 ? <span className="mx-1 h-px w-8 bg-slate-300" aria-hidden /> : null}
           </li>
@@ -123,7 +133,7 @@ export function AddLocationWizard({ firstTime, initial }: WizardProps) {
       {step === 1 ? (
         <section className="flex flex-col gap-5">
           <div>
-            <h1 className="text-2xl font-semibold">{firstTime ? 'Add your first location' : 'Add a location'}</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold focus:outline-none">{firstTime ? 'Add your first location' : 'Add a location'}</h1>
             <p className="mt-1 text-sm text-slate-500">
               {firstTime
                 ? 'Start with home. You can add family, friends and trips afterwards.'
@@ -155,7 +165,7 @@ export function AddLocationWizard({ firstTime, initial }: WizardProps) {
       ) : (
         <section className="flex flex-col gap-5">
           <div>
-            <h1 className="text-2xl font-semibold">What do you want to watch at {label.trim() || 'this place'}?</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold focus:outline-none">What do you want to watch at {label.trim() || 'this place'}?</h1>
             <p className="mt-1 text-sm text-slate-500">Everything is on by default. Turn off anything you don&apos;t care about.</p>
           </div>
           <LayerEditor layers={layers} onChange={setLayers} disabled={saving} />
