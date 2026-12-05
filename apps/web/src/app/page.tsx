@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { preload } from 'react-dom';
 import { ArrowRight, Bell, MapPinned, ShieldCheck, Layers } from 'lucide-react';
 import { SOURCE_LABELS } from '@nimbuswatch/shared';
 import { getOptionalUser } from '@/lib/supabase/server';
 import { AppShell } from '@/components/nav/app-shell';
 import { Button } from '@/components/ui/button';
 import { LiveMap } from '@/components/map/live-map';
+import { initialTileUrls } from '@/components/map/tiles';
 import { SiteFooter } from '@/components/nav/site-footer';
 import { publicPageMetadata, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 
@@ -31,6 +33,8 @@ const jsonLd = {
 export default async function LandingPage() {
   const user = await getOptionalUser();
   if (user) redirect('/dashboard');
+  // The teaser's centre tiles are the Largest Contentful Paint; start them with the HTML, not after Leaflet loads.
+  for (const href of initialTileUrls()) preload(href, { as: 'image', fetchPriority: 'high' });
 
   return (
     <AppShell user={null}>

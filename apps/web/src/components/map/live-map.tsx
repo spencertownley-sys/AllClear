@@ -9,10 +9,12 @@ import { cn } from '@/lib/utils';
 import { rovingKeyDown } from '@/lib/a11y';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { HazardMap, type MapPin } from './hazard-map';
 import { BASEMAPS, BASEMAP_IDS, DEFAULT_OVERLAYS, OVERLAYS, type BasemapId, type OverlayState } from './basemaps';
+import { US_CENTER, US_ZOOM } from './tiles';
+import { useNearViewport } from './use-near-viewport';
 
-const US_CENTER: [number, number] = [39.5, -98.35];
 const PREFS_KEY = 'allclear.map.prefs';
 
 interface LiveMapProps {
@@ -78,13 +80,16 @@ export function LiveMap({ teaser = false, loggedIn = false, className }: LiveMap
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [center, setCenter] = useState<[number, number]>(US_CENTER);
-  const [zoom, setZoom] = useState(4);
+  const [zoom, setZoom] = useState(US_ZOOM);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchResult, setSearchResult] = useState<GeocodeResult | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const lastBbox = useRef<BBox | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The teaser (landing page) waits until it is near the viewport before loading Leaflet, tiles and data.
+  const teaserRef = useRef<HTMLDivElement>(null);
+  const teaserNear = useNearViewport(teaserRef, teaser);
 
   // Restore the viewer's basemap / overlay choice after hydration (localStorage is per-browser only).
   useEffect(() => {
@@ -138,11 +143,11 @@ export function LiveMap({ teaser = false, loggedIn = false, className }: LiveMap
 
   useEffect(() => {
     const bbox = teaser ? { minLng: -130, minLat: 20, maxLng: -60, maxLat: 55 } : lastBbox.current;
-    if (!bbox) return;
+    if (!bbox || (teaser && !teaserNear)) return;
     // Deferred so the fetch (and its loading state) starts after the render commits.
     const t = setTimeout(() => void load(bbox), 0);
     return () => clearTimeout(t);
-  }, [load, teaser]);
+  }, [load, teaser, teaserNear]);
 
   async function search(e: React.FormEvent) {
     e.preventDefault();
@@ -185,8 +190,12 @@ export function LiveMap({ teaser = false, loggedIn = false, className }: LiveMap
   if (teaser) {
     return (
       // Decorative preview: inert keeps its Leaflet attribution links out of the Tab order and the accessibility tree.
-      <div className={cn('relative h-full w-full overflow-hidden rounded-card', className)} aria-hidden inert>
-        <HazardMap center={US_CENTER} zoom={4} interactive={false} fires={fires} quakes={quakes} perimeters={perimeters} storms={storms} smoke={smoke} />
+      <div ref={teaserRef} className={cn('relative h-full w-full overflow-hidden rounded-card', className)} aria-hidden inert>
+        {teaserNear ? (
+          <HazardMap center={US_CENTER} zoom={US_ZOOM} interactive={false} fires={fires} quakes={quakes} perimeters={perimeters} storms={storms} smoke={smoke} />
+        ) : (
+          <Skeleton className="h-full w-full rounded-card" />
+        )}
       </div>
     );
   }
