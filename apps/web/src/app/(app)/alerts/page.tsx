@@ -8,6 +8,7 @@ import { formatDateTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
+import { idSlug } from '@/lib/a11y';
 
 export const metadata: Metadata = { title: 'Alerts' };
 
@@ -50,15 +51,16 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
       ) : (
         <div className="flex flex-col gap-6">
           {groupByDay(data).map((group) => (
-            <section key={group.day} aria-labelledby={`day-${group.day}`}>
-              <h2 id={`day-${group.day}`} className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <section key={group.day} aria-labelledby={`day-${idSlug(group.day)}`}>
+              <h2 id={`day-${idSlug(group.day)}`} className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {group.day}
               </h2>
               <ul className="divide-y divide-slate-200 rounded-card border border-slate-200 bg-white">
                 {group.items.map((item) => (
                   <li key={item.id} className="flex items-start gap-3 px-4 py-3">
-                    <span className="mt-0.5 text-slate-400" aria-label={item.channel === 'email' ? 'Sent by email' : 'Sent by push'}>
+                    <span className="mt-0.5 text-slate-400">
                       {item.channel === 'email' ? <Mail className="h-4 w-4" aria-hidden /> : <Smartphone className="h-4 w-4" aria-hidden />}
+                      <span className="sr-only">{item.channel === 'email' ? 'Sent by email' : 'Sent by push'}</span>
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-slate-900">{item.summary}</p>
