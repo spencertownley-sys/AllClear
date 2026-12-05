@@ -259,6 +259,8 @@ export interface WeatherDTO {
   extended_stale: boolean;
   outlook_fetched_at: string | null;
   uv: UvDTO | null;
+  /** IANA zone of the forecast point (from NWS / Open-Meteo), e.g. "America/Los_Angeles"; null if unknown. */
+  time_zone: string | null;
 }
 
 export interface HotspotDTO {

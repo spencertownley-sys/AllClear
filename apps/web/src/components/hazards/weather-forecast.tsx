@@ -3,9 +3,10 @@
 import { useMemo, useState } from 'react';
 import { CalendarDays, Clock3, TrendingUp } from 'lucide-react';
 import { SOURCE_LABELS, type WeatherDTO, type WeatherDaily, type WeatherHourly } from '@nimbuswatch/shared';
-import { formatHour, formatTemp } from '@/lib/format';
+import { formatTemp, formatWallHour } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LocalTime } from '@/components/ui/local-time';
 import { rovingKeyDown } from '@/lib/a11y';
 
 type Tab = 'hourly' | 'daily' | 'weekly';
@@ -104,7 +105,7 @@ export function WeatherForecast({ weather }: { weather: WeatherDTO }) {
                 <ol className="divide-y divide-slate-100" aria-label={`Hourly forecast for ${activeDay ? shortDay(activeDay) : 'today'}`}>
                   {hours.map((h) => (
                     <li key={h.time} className="grid grid-cols-[4.5rem_3.5rem_1fr_auto] items-center gap-2 py-1.5 text-sm">
-                      <span className="text-slate-500">{formatHour(h.time)}</span>
+                      <span className="text-slate-500">{formatWallHour(h.time)}</span>
                       <span className="font-semibold tabular-nums">{formatTemp(h.temp_f)}</span>
                       <span className="truncate text-slate-700">{h.conditions}</span>
                       <span className="text-right text-xs tabular-nums text-slate-500">
@@ -196,7 +197,13 @@ export function WeatherForecast({ weather }: { weather: WeatherDTO }) {
                 </ul>
               )}
               <p className="mt-2 text-xs text-slate-500">
-                Source: NOAA Climate Prediction Center{weather.outlook?.issued_at ? ` · issued ${new Date(weather.outlook.issued_at).toLocaleDateString()}` : ''}. Probabilities are the chance of running above or below the 30-year normal.
+                Source: NOAA Climate Prediction Center
+                {weather.outlook?.issued_at ? (
+                  <>
+                    {' '}· issued <LocalTime iso={weather.outlook.issued_at} timeZone={weather.time_zone} style="date" />
+                  </>
+                ) : null}
+                . Probabilities are the chance of running above or below the 30-year normal.
               </p>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import { Activity } from 'lucide-react';
 import { formatMiles, type LocationHazardsResponse, type SafetyCheckinDTO } from '@nimbuswatch/shared';
-import { formatDateTime } from '@/lib/format';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LocalTime } from '@/components/ui/local-time';
 import { SafetyCheckInButton } from '@/components/safety/safety-checkin-button';
 import { HazardSection } from './section';
 
@@ -11,9 +11,11 @@ interface Props {
   earthquakes: Quakes;
   locationId: string;
   checkins: SafetyCheckinDTO[];
+  /** The location's IANA zone; quake times are shown in local time there. */
+  timeZone?: string | null;
 }
 
-export function EarthquakeSection({ earthquakes, locationId, checkins }: Props) {
+export function EarthquakeSection({ earthquakes, locationId, checkins, timeZone }: Props) {
   const { events, radius_miles, min_magnitude } = earthquakes;
   const checkinByEvent = new Map(checkins.filter((c) => c.hazard_event_id).map((c) => [c.hazard_event_id as string, c]));
   return (
@@ -42,7 +44,9 @@ export function EarthquakeSection({ earthquakes, locationId, checkins }: Props) 
                     q.place
                   )}
                 </p>
-                <p className="text-xs text-slate-500">{formatDateTime(q.occurred_at)}</p>
+                <p className="text-xs text-slate-500">
+                  <LocalTime iso={q.occurred_at} timeZone={timeZone} />
+                </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="tabular-nums text-slate-700">{formatMiles(q.distance_miles)} away</span>
@@ -52,6 +56,7 @@ export function EarthquakeSection({ earthquakes, locationId, checkins }: Props) 
                   eventType="earthquake"
                   eventTitle={`M${q.magnitude.toFixed(1)} — ${q.place}`}
                   initialCheckin={checkinByEvent.get(q.id) ?? null}
+                  timeZone={timeZone}
                 />
               </div>
             </li>

@@ -16,7 +16,7 @@ import {
 import * as L from 'leaflet';
 import type { LatLngBoundsExpression } from 'leaflet';
 import type { GeoJsonGeometry, MapFireDTO, MapQuakeDTO, SmokeDensity, StormDTO } from '@nimbuswatch/shared';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { formatInstant, formatNumber, safeTimeZone } from '@/lib/format';
 import { BASEMAPS, DEFAULT_OVERLAYS, OVERLAYS, SST_WMS_LAYER, SST_WMS_URL, type BasemapId, type OverlayState } from './basemaps';
 import { LEGACY_RADAR_TILE_URL, radarFrameTileUrl } from './radar';
 import { useRadarFrames } from './use-radar-frames';
@@ -73,6 +73,11 @@ export interface HazardMapProps {
   onClick?: (latlng: { latitude: number; longitude: number }) => void;
   className?: string;
   ariaLabel?: string;
+  /**
+   * IANA zone for popup times (the location page passes the place's own zone). Without it, popups use
+   * the viewer's zone, which is safe here because the map only ever renders in the browser.
+   */
+  timeZone?: string | null;
 }
 
 function Events({ onMoveEnd, onClick }: Pick<HazardMapProps, 'onMoveEnd' | 'onClick'>) {
@@ -197,8 +202,11 @@ export default function HazardMapInner({
   onClick,
   className,
   ariaLabel = 'Map',
+  timeZone,
 }: HazardMapProps) {
   const base = BASEMAPS[basemap] ?? BASEMAPS.street;
+  const zone = safeTimeZone(timeZone);
+  const popupTime = (iso: string | null | undefined) => formatInstant(iso, zone ? { timeZone: zone, zoneName: true } : {});
   const ov: OverlayState = { ...DEFAULT_OVERLAYS, ...overlays };
   const radar = useRadarFrames(ov.radar);
   const radarFrame = radar.host ? radar.frames[radar.index] : undefined;
@@ -283,7 +291,7 @@ export default function HazardMapInner({
             <br />
             {p.updated_at ? (
               <>
-                Perimeter updated {formatDateTime(p.updated_at)}
+                Perimeter updated {popupTime(p.updated_at)}
                 <br />
               </>
             ) : null}
@@ -325,7 +333,7 @@ export default function HazardMapInner({
                 <br />
               </>
             ) : null}
-            Detected {formatDateTime(f.detected_at)}
+            Detected {popupTime(f.detected_at)}
             <br />
             <span style={{ fontSize: 11 }}>Source: {f.source === 'firms' ? 'NASA FIRMS' : 'NIFC / InciWeb'}</span>
           </Popup>
@@ -342,7 +350,7 @@ export default function HazardMapInner({
           <Popup>
             <strong>M{q.magnitude.toFixed(1)}</strong> — {q.place}
             <br />
-            {formatDateTime(q.occurred_at)}
+            {popupTime(q.occurred_at)}
             <br />
             <span style={{ fontSize: 11 }}>Source: USGS</span>
           </Popup>
@@ -366,7 +374,7 @@ export default function HazardMapInner({
             <br />
             {s.movement_mph !== null ? `Moving ${compass(s.movement_dir)} at ${Math.round(s.movement_mph)} mph` : 'Movement unknown'}
             <br />
-            {s.last_update ? `As of ${formatDateTime(s.last_update)}` : ''}
+            {s.last_update ? `As of ${popupTime(s.last_update)}` : ''}
             {s.url ? (
               <>
                 <br />

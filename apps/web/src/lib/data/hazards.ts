@@ -30,6 +30,7 @@ import {
   type WeatherHourly,
 } from '@nimbuswatch/shared';
 import type { ServerSupabaseClient } from '@/lib/supabase/server';
+import { safeTimeZone } from '@/lib/format';
 import { layerMap } from './layers';
 import { mergeDaily, mergeHourly, weeklySummaries } from './weather-merge';
 
@@ -295,6 +296,7 @@ export async function loadWeather(supabase: ServerSupabaseClient, ctx: LayerCont
       extended_stale: true,
       outlook_fetched_at: null,
       uv,
+      time_zone: null,
     };
   }
   const nwsHourly: WeatherHourly[] = (Array.isArray(row.hourly) ? row.hourly : []).map((h) => ({ ...h, source: h.source ?? 'nws' }));
@@ -316,7 +318,31 @@ export async function loadWeather(supabase: ServerSupabaseClient, ctx: LayerCont
     extended_stale: row.extended_fetched_at ? isStale('open_meteo', row.extended_fetched_at) : extHourly.length > 0,
     outlook_fetched_at: row.outlook_fetched_at ?? null,
     uv,
+    time_zone: row.time_zone ?? null,
   };
+}
+
+/**
+ * The location's IANA time zone, taken from the nearest cached forecast point (NWS and Open-Meteo
+ * both report it). Hazard times on the location page are shown in this zone so the server and the
+ * browser render the same text. Never throws: on any failure the page falls back to the viewer's zone.
+ */
+export async function loadTimeZone(supabase: ServerSupabaseClient, ctx: LayerContext): Promise<string | null> {
+  try {
+    const { data, error } = await supabase
+      .rpc('nearest_weather', { p_lat: ctx.lat, p_lng: ctx.lng, p_max_miles: 25 })
+      .select('time_zone')
+      .limit(1);
+    if (error) {
+      console.error('[hazards] time zone lookup failed', error.message);
+      return null;
+    }
+    const row = Array.isArray(data) ? (data[0] as { time_zone?: string | null } | undefined) : undefined;
+    return safeTimeZone(row?.time_zone ?? null);
+  } catch (error) {
+    console.error('[hazards] time zone lookup failed', error);
+    return null;
+  }
 }
 
 export async function loadStorms(supabase: ServerSupabaseClient, ctx: LayerContext): Promise<StormDTO[]> {

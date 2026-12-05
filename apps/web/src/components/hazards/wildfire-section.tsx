@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { Camera, CloudFog, Flame, History } from 'lucide-react';
 import { FIRE_HISTORY_YEAR_OPTIONS, formatMiles, type LocationHazardsResponse, type SafetyCheckinDTO } from '@nimbuswatch/shared';
 import { cn } from '@/lib/utils';
-import { formatDateTime, formatNumber } from '@/lib/format';
+import { formatNumber } from '@/lib/format';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LocalTime } from '@/components/ui/local-time';
 import { HazardMap } from '@/components/map/hazard-map';
 import { SafetyCheckInButton } from '@/components/safety/safety-checkin-button';
 import { HazardSection } from './section';
@@ -17,13 +18,15 @@ interface Props {
   basePath: string;
   locationId: string;
   checkins: SafetyCheckinDTO[];
+  /** The location's IANA zone; fire and smoke times are shown in local time there. */
+  timeZone?: string | null;
 }
 
 function acresLine(acres: number | null): string {
   return acres !== null ? `${formatNumber(Math.round(acres))} acres` : 'size unknown';
 }
 
-export function WildfireSection({ wildfire, center, basePath, locationId, checkins }: Props) {
+export function WildfireSection({ wildfire, center, basePath, locationId, checkins, timeZone }: Props) {
   const { hotspots, incidents, perimeters, history, history_years, smoke, cameras_url, radius_miles } = wildfire;
   const checkinByEvent = new Map(checkins.filter((c) => c.hazard_event_id).map((c) => [c.hazard_event_id as string, c]));
   const nothingActive = hotspots.length === 0 && incidents.length === 0 && perimeters.length === 0;
@@ -73,6 +76,7 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
               interactive={false}
               className="h-64 w-full"
               ariaLabel={`Fires near ${center.label}`}
+              timeZone={timeZone}
             />
           </div>
         )}
@@ -91,7 +95,11 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
                   </div>
                   <p className="text-slate-600">
                     {p.containment_pct !== null ? `${Math.round(p.containment_pct)}% contained` : 'Containment unknown'} · {acresLine(p.acres)}
-                    {p.updated_at ? ` · perimeter updated ${formatDateTime(p.updated_at)}` : ''}
+                    {p.updated_at ? (
+                      <>
+                        {' '}· perimeter updated <LocalTime iso={p.updated_at} timeZone={timeZone} />
+                      </>
+                    ) : null}
                   </p>
                   <p className="text-xs text-slate-500">Source: NIFC (WFIGS interagency perimeters)</p>
                 </li>
@@ -122,7 +130,11 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
                     {i.containment_pct !== null ? `${Math.round(i.containment_pct)}% contained` : 'Containment unknown'}
                     {i.acres !== null ? ` · ${formatNumber(i.acres)} acres` : ''}
                     {i.status ? ` · ${i.status}` : ''}
-                    {i.updated_at ? ` · updated ${formatDateTime(i.updated_at)}` : ''}
+                    {i.updated_at ? (
+                      <>
+                        {' '}· updated <LocalTime iso={i.updated_at} timeZone={timeZone} />
+                      </>
+                    ) : null}
                   </p>
                   <p className="text-xs text-slate-500">Source: NIFC / InciWeb</p>
                   <SafetyCheckInButton
@@ -131,6 +143,7 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
                     eventType="fire_incident"
                     eventTitle={i.name}
                     initialCheckin={checkinByEvent.get(i.id) ?? null}
+                    timeZone={timeZone}
                     className="mt-1"
                   />
                 </li>
@@ -163,7 +176,13 @@ export function WildfireSection({ wildfire, center, basePath, locationId, checki
                     </p>
                     <p className="text-xs text-slate-500">
                       {s.satellite ? `${s.satellite} · ` : ''}
-                      {s.observed_at ? `observed ${formatDateTime(s.observed_at)}` : 'observation time unknown'}
+                      {s.observed_at ? (
+                        <>
+                          observed <LocalTime iso={s.observed_at} timeZone={timeZone} />
+                        </>
+                      ) : (
+                        'observation time unknown'
+                      )}
                     </p>
                   </div>
                   <span className="shrink-0 tabular-nums text-slate-700">{formatMiles(s.distance_miles)} away</span>

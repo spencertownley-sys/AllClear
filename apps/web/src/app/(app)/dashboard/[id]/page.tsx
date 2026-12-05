@@ -7,7 +7,7 @@ import { ApiError, historyYearsSchema, type WatchLocation, type LayerConfigDTO }
 import { createClient, type ServerSupabaseClient } from '@/lib/supabase/server';
 import { getOwnedLocation, toLocationDTO } from '@/lib/data/locations';
 import { getLayers } from '@/lib/data/layers';
-import { layerContext, loadAirQuality, loadAlerts, loadEarthquakes, loadStorms, loadWeather, loadWildfire } from '@/lib/data/hazards';
+import { layerContext, loadAirQuality, loadAlerts, loadEarthquakes, loadStorms, loadTimeZone, loadWeather, loadWildfire } from '@/lib/data/hazards';
 import { listCheckins } from '@/lib/data/safety';
 import { placeLine } from '@/lib/format';
 import { PageHeader } from '@/components/ui/page-header';
@@ -40,15 +40,18 @@ function SectionSkeleton() {
 }
 
 type Ctx = ReturnType<typeof layerContext>;
+/** The place's IANA zone, looked up once per request and shared by every section (never rejects). */
+type Zone = Promise<string | null>;
 
 async function Weather({ supabase, ctx }: { supabase: ServerSupabaseClient; ctx: Ctx }) {
   return <WeatherSection weather={await loadWeather(supabase, ctx)} />;
 }
-async function Storms({ supabase, ctx }: { supabase: ServerSupabaseClient; ctx: Ctx }) {
-  return <StormsNotice storms={await loadStorms(supabase, ctx)} />;
+async function Storms({ supabase, ctx, zone }: { supabase: ServerSupabaseClient; ctx: Ctx; zone: Zone }) {
+  const [storms, timeZone] = await Promise.all([loadStorms(supabase, ctx), zone]);
+  return <StormsNotice storms={storms} timeZone={timeZone} />;
 }
-async function Wildfire({ supabase, ctx, location, historyYears }: { supabase: ServerSupabaseClient; ctx: Ctx; location: WatchLocation; historyYears: number }) {
-  const [wildfire, checkins] = await Promise.all([loadWildfire(supabase, ctx, historyYears), listCheckins(supabase, location.id)]);
+async function Wildfire({ supabase, ctx, location, historyYears, zone }: { supabase: ServerSupabaseClient; ctx: Ctx; location: WatchLocation; historyYears: number; zone: Zone }) {
+  const [wildfire, checkins, timeZone] = await Promise.all([loadWildfire(supabase, ctx, historyYears), listCheckins(supabase, location.id), zone]);
   return (
     <WildfireSection
       wildfire={wildfire}
@@ -56,19 +59,21 @@ async function Wildfire({ supabase, ctx, location, historyYears }: { supabase: S
       basePath={`/dashboard/${location.id}`}
       locationId={location.id}
       checkins={checkins}
+      timeZone={timeZone}
     />
   );
 }
-async function Earthquakes({ supabase, ctx, location }: { supabase: ServerSupabaseClient; ctx: Ctx; location: WatchLocation }) {
-  const [earthquakes, checkins] = await Promise.all([loadEarthquakes(supabase, ctx), listCheckins(supabase, location.id)]);
-  return <EarthquakeSection earthquakes={earthquakes} locationId={location.id} checkins={checkins} />;
+async function Earthquakes({ supabase, ctx, location, zone }: { supabase: ServerSupabaseClient; ctx: Ctx; location: WatchLocation; zone: Zone }) {
+  const [earthquakes, checkins, timeZone] = await Promise.all([loadEarthquakes(supabase, ctx), listCheckins(supabase, location.id), zone]);
+  return <EarthquakeSection earthquakes={earthquakes} locationId={location.id} checkins={checkins} timeZone={timeZone} />;
 }
-async function AirQuality({ supabase, ctx }: { supabase: ServerSupabaseClient; ctx: Ctx }) {
-  return <AirQualitySection airQuality={await loadAirQuality(supabase, ctx)} />;
+async function AirQuality({ supabase, ctx, zone }: { supabase: ServerSupabaseClient; ctx: Ctx; zone: Zone }) {
+  const [airQuality, timeZone] = await Promise.all([loadAirQuality(supabase, ctx), zone]);
+  return <AirQualitySection airQuality={airQuality} timeZone={timeZone} />;
 }
-async function Alerts({ supabase, ctx, location }: { supabase: ServerSupabaseClient; ctx: Ctx; location: WatchLocation }) {
-  const [alerts, checkins] = await Promise.all([loadAlerts(supabase, ctx), listCheckins(supabase, location.id)]);
-  return <AlertsSection alerts={alerts} locationId={location.id} checkins={checkins} />;
+async function Alerts({ supabase, ctx, location, zone }: { supabase: ServerSupabaseClient; ctx: Ctx; location: WatchLocation; zone: Zone }) {
+  const [alerts, checkins, timeZone] = await Promise.all([loadAlerts(supabase, ctx), listCheckins(supabase, location.id), zone]);
+  return <AlertsSection alerts={alerts} locationId={location.id} checkins={checkins} timeZone={timeZone} />;
 }
 async function AlertBanner({ supabase, ctx }: { supabase: ServerSupabaseClient; ctx: Ctx }) {
   const alerts = await loadAlerts(supabase, ctx);
@@ -93,6 +98,7 @@ export default async function LocationDetailPage({ params, searchParams }: Param
     throw error;
   }
   const ctx = layerContext(location, layers);
+  const zone = loadTimeZone(supabase, ctx);
   const place = placeLine(location);
 
   return (
@@ -117,7 +123,7 @@ export default async function LocationDetailPage({ params, searchParams }: Param
           <>
             <SectionErrorBoundary label="tropical storm data">
               <Suspense fallback={null}>
-                <Storms supabase={supabase} ctx={ctx} />
+                <Storms supabase={supabase} ctx={ctx} zone={zone} />
               </Suspense>
             </SectionErrorBoundary>
             <SectionErrorBoundary label="weather">
@@ -130,27 +136,27 @@ export default async function LocationDetailPage({ params, searchParams }: Param
         {ctx.cfg.wildfire.enabled ? (
           <SectionErrorBoundary label="wildfire data">
             <Suspense fallback={<SectionSkeleton />}>
-              <Wildfire supabase={supabase} ctx={ctx} location={location} historyYears={historyYears} />
+              <Wildfire supabase={supabase} ctx={ctx} location={location} historyYears={historyYears} zone={zone} />
             </Suspense>
           </SectionErrorBoundary>
         ) : null}
         {ctx.cfg.earthquake.enabled ? (
           <SectionErrorBoundary label="earthquake data">
             <Suspense fallback={<SectionSkeleton />}>
-              <Earthquakes supabase={supabase} ctx={ctx} location={location} />
+              <Earthquakes supabase={supabase} ctx={ctx} location={location} zone={zone} />
             </Suspense>
           </SectionErrorBoundary>
         ) : null}
         {ctx.cfg.air_quality.enabled ? (
           <SectionErrorBoundary label="air quality">
             <Suspense fallback={<SectionSkeleton />}>
-              <AirQuality supabase={supabase} ctx={ctx} />
+              <AirQuality supabase={supabase} ctx={ctx} zone={zone} />
             </Suspense>
           </SectionErrorBoundary>
         ) : null}
         <SectionErrorBoundary label="official alerts">
           <Suspense fallback={<SectionSkeleton />}>
-            <Alerts supabase={supabase} ctx={ctx} location={location} />
+            <Alerts supabase={supabase} ctx={ctx} location={location} zone={zone} />
           </Suspense>
         </SectionErrorBoundary>
       </div>

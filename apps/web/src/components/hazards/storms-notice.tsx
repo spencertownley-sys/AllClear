@@ -1,6 +1,6 @@
 import { Tornado } from 'lucide-react';
 import { formatMiles, type StormDTO } from '@nimbuswatch/shared';
-import { formatDateTime } from '@/lib/format';
+import { LocalTime } from '@/components/ui/local-time';
 import { HazardSection } from './section';
 
 function compass(deg: number | null): string {
@@ -13,7 +13,7 @@ function compass(deg: number | null): string {
  * Only rendered when the National Hurricane Center is tracking an active system near this place.
  * Quiet otherwise (no card), so the page doesn't fill with "nothing to see" boxes outside hurricane season.
  */
-export function StormsNotice({ storms }: { storms: StormDTO[] }) {
+export function StormsNotice({ storms, timeZone }: { storms: StormDTO[]; timeZone?: string | null }) {
   if (storms.length === 0) return null;
   return (
     <HazardSection title="Tropical Storms" source="nhc" icon={<Tornado className="h-4 w-4" aria-hidden />} id="storms">
@@ -43,7 +43,11 @@ export function StormsNotice({ storms }: { storms: StormDTO[] }) {
                 {s.movement_mph !== null ? ` · moving ${compass(s.movement_dir)} at ${Math.round(s.movement_mph)} mph` : ''}
               </p>
               <p className="mt-2 text-xs text-slate-500">
-                {s.last_update ? `Advisory ${formatDateTime(s.last_update)} · ` : ''}
+                {s.last_update ? (
+                  <>
+                    Advisory <LocalTime iso={s.last_update} timeZone={timeZone} /> ·{' '}
+                  </>
+                ) : null}
                 {s.url ? (
                   <a href={s.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
                     Full NHC advisory

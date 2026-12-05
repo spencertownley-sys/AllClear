@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { ALERT_CATEGORY_LABELS, alertCategory, type AlertCategory, type OfficialAlertDTO, type SafetyCheckinDTO } from '@nimbuswatch/shared';
-import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { SafetyCheckInButton } from '@/components/safety/safety-checkin-button';
+import { LocalTime } from '@/components/ui/local-time';
 import { SeverityBadge, alertClass } from './severity-badge';
 
 /** Categories serious enough to offer a personal "mark myself safe" marker (a tornado, wildfire, flood or tropical alert). */
@@ -14,10 +14,11 @@ interface Props {
   alerts: OfficialAlertDTO[];
   locationId: string;
   checkins: SafetyCheckinDTO[];
+  timeZone?: string | null;
 }
 
 /** Category chips (Flood / Fire / Wind / …) that filter the active alert list; "All" is always available. */
-export function AlertList({ alerts, locationId, checkins }: Props) {
+export function AlertList({ alerts, locationId, checkins, timeZone }: Props) {
   const checkinByEvent = new Map(checkins.filter((c) => c.hazard_event_id).map((c) => [c.hazard_event_id as string, c]));
   const [filter, setFilter] = useState<AlertCategory | 'all'>('all');
   const counts = new Map<AlertCategory, number>();
@@ -80,7 +81,11 @@ export function AlertList({ alerts, locationId, checkins }: Props) {
               {a.instruction ? <p className="mt-2 text-sm text-slate-700">{a.instruction}</p> : null}
               <p className="mt-2 text-xs text-slate-600">
                 {a.sender ? `${a.sender} · ` : ''}
-                {a.expires_at ? `expires ${formatDateTime(a.expires_at)}` : ''}
+                {a.expires_at ? (
+                  <>
+                    expires <LocalTime iso={a.expires_at} timeZone={timeZone} />
+                  </>
+                ) : null}
               </p>
               {CHECKIN_CATEGORIES.has(category) ? (
                 <SafetyCheckInButton
@@ -89,6 +94,7 @@ export function AlertList({ alerts, locationId, checkins }: Props) {
                   eventType="severe_alert"
                   eventTitle={a.event}
                   initialCheckin={checkinByEvent.get(a.id) ?? null}
+                  timeZone={timeZone}
                   className="mt-2"
                 />
               ) : null}

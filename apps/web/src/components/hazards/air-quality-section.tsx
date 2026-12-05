@@ -1,11 +1,12 @@
 import { Wind } from 'lucide-react';
 import { aqiCategory, type AirQualityDTO } from '@nimbuswatch/shared';
-import { formatDateTime } from '@/lib/format';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LocalTime } from '@/components/ui/local-time';
 import { AqiBadge } from './aqi-badge';
 import { HazardSection } from './section';
 
-export function AirQualitySection({ airQuality }: { airQuality: AirQualityDTO | null }) {
+/** `timeZone`: the location's IANA zone, so the observation time reads in local time there. */
+export function AirQualitySection({ airQuality, timeZone }: { airQuality: AirQualityDTO | null; timeZone?: string | null }) {
   return (
     <HazardSection
       title="Air Quality"
@@ -30,7 +31,11 @@ export function AirQualitySection({ airQuality }: { airQuality: AirQualityDTO | 
           <p className="text-xs text-slate-500">
             {airQuality.pollutant ? `${airQuality.pollutant} · ` : ''}
             {airQuality.reporting_area ? `${airQuality.reporting_area} · ` : ''}
-            {airQuality.observed_at ? `observed ${formatDateTime(airQuality.observed_at)}` : ''}
+            {airQuality.observed_at ? (
+              <>
+                observed <LocalTime iso={airQuality.observed_at} timeZone={timeZone} />
+              </>
+            ) : null}
           </p>
         </div>
       )}
