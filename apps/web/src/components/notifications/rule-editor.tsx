@@ -21,6 +21,7 @@ import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { rovingKeyDown } from '@/lib/a11y';
 
 interface RuleEditorProps {
   locationId: string;
@@ -230,15 +231,17 @@ export function RuleEditor({ locationId, locationLabel, initialRules, onRulesCha
                 ) : null}
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-slate-700">How often</span>
-                  <div className="inline-flex rounded-control border border-slate-300 p-0.5" role="radiogroup" aria-label="Notification frequency">
-                    {RULE_FREQUENCY_OPTIONS.map((opt) => {
+                  <div className="inline-flex rounded-control border border-slate-300 p-0.5" role="radiogroup" aria-label="Notification frequency" onKeyDown={rovingKeyDown('radio')}>
+                    {RULE_FREQUENCY_OPTIONS.map((opt, i) => {
                       const selected = effectiveInterval(rule, condition) === opt.minutes;
+                      const noneSelected = !RULE_FREQUENCY_OPTIONS.some((o) => effectiveInterval(rule, condition) === o.minutes);
                       return (
                         <button
                           key={opt.label}
                           type="button"
                           role="radio"
                           aria-checked={selected}
+                          tabIndex={selected || (noneSelected && i === 0) ? 0 : -1}
                           onClick={() => scheduleSave(rule, { min_interval_minutes: intervalPatchValue(opt.minutes, condition) })}
                           className={
                             selected
@@ -262,13 +265,14 @@ export function RuleEditor({ locationId, locationLabel, initialRules, onRulesCha
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-slate-700">Send via</span>
-                  <div className="inline-flex rounded-control border border-slate-300 p-0.5" role="radiogroup" aria-label="Notification channel">
+                  <div className="inline-flex rounded-control border border-slate-300 p-0.5" role="radiogroup" aria-label="Notification channel" onKeyDown={rovingKeyDown('radio')}>
                     {(['web_push', 'email', 'both'] as Channel[]).map((c) => (
                       <button
                         key={c}
                         type="button"
                         role="radio"
                         aria-checked={rule.channel === c}
+                        tabIndex={rule.channel === c ? 0 : -1}
                         onClick={() => scheduleSave(rule, { channel: c })}
                         className={
                           rule.channel === c

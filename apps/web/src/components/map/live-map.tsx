@@ -6,6 +6,7 @@ import { Activity, CloudFog, CloudRain, Flame, Hexagon, History, Search, Thermom
 import { FIRE_HISTORY_YEARS, FIRE_HISTORY_YEAR_OPTIONS, relativeTime, type GeocodeResult, type MapResponse } from '@nimbuswatch/shared';
 import { apiFetch, errorMessage } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
+import { rovingKeyDown } from '@/lib/a11y';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { HazardMap, type MapPin } from './hazard-map';
@@ -265,13 +266,14 @@ export function LiveMap({ teaser = false, loggedIn = false, className }: LiveMap
       {layers.history ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-slate-700">Show fires from the last</span>
-          <div className="inline-flex rounded-control border border-slate-300 p-0.5" role="radiogroup" aria-label="Fire history look-back">
+          <div className="inline-flex rounded-control border border-slate-300 p-0.5" role="radiogroup" aria-label="Fire history look-back" onKeyDown={rovingKeyDown('radio')}>
             {FIRE_HISTORY_YEAR_OPTIONS.map((years) => (
               <button
                 key={years}
                 type="button"
                 role="radio"
                 aria-checked={historyYears === years}
+                tabIndex={historyYears === years ? 0 : -1}
                 onClick={() => setHistoryYears(years)}
                 className={
                   historyYears === years
@@ -288,13 +290,14 @@ export function LiveMap({ teaser = false, loggedIn = false, className }: LiveMap
       ) : null}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="inline-flex rounded-control border border-slate-300 p-0.5" role="radiogroup" aria-label="Basemap">
+        <div className="inline-flex rounded-control border border-slate-300 p-0.5" role="radiogroup" aria-label="Basemap" onKeyDown={rovingKeyDown('radio')}>
           {BASEMAP_IDS.map((id) => (
             <button
               key={id}
               type="button"
               role="radio"
               aria-checked={basemap === id}
+              tabIndex={basemap === id ? 0 : -1}
               onClick={() => setBasemap(id)}
               className={
                 basemap === id

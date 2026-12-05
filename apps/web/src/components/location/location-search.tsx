@@ -5,6 +5,7 @@ import { MapPin, Search } from 'lucide-react';
 import type { GeocodeResult } from '@nimbuswatch/shared';
 import { apiFetch, errorMessage } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
+import { rovingKeyDown } from '@/lib/a11y';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -88,11 +89,14 @@ export function LocationSearch({ onSelect, selected }: LocationSearchProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex gap-2" role="tablist" aria-label="How to add a location">
+      <div className="flex gap-2" role="tablist" aria-label="How to add a location" onKeyDown={rovingKeyDown('tab')}>
         <Button
           type="button"
+          id="location-mode-search"
           role="tab"
           aria-selected={mode === 'search'}
+          aria-controls="location-mode-panel"
+          tabIndex={mode === 'search' ? 0 : -1}
           variant={mode === 'search' ? 'secondary' : 'outline'}
           size="sm"
           onClick={() => setMode('search')}
@@ -101,8 +105,11 @@ export function LocationSearch({ onSelect, selected }: LocationSearchProps) {
         </Button>
         <Button
           type="button"
+          id="location-mode-pin"
           role="tab"
           aria-selected={mode === 'pin'}
+          aria-controls="location-mode-panel"
+          tabIndex={mode === 'pin' ? 0 : -1}
           variant={mode === 'pin' ? 'secondary' : 'outline'}
           size="sm"
           onClick={() => setMode('pin')}
@@ -112,7 +119,7 @@ export function LocationSearch({ onSelect, selected }: LocationSearchProps) {
       </div>
 
       {mode === 'search' ? (
-        <div className="flex flex-col gap-2">
+        <div id="location-mode-panel" role="tabpanel" aria-labelledby="location-mode-search" className="flex flex-col gap-2">
           <label htmlFor="location-query" className="text-sm font-medium text-slate-800">
             City or address
           </label>
@@ -132,15 +139,14 @@ export function LocationSearch({ onSelect, selected }: LocationSearchProps) {
               <li><Skeleton className="h-11 w-3/4" /></li>
             </ul>
           ) : results.length > 0 ? (
-            <ul className="divide-y divide-slate-200 overflow-hidden rounded-card border border-slate-200 bg-white" role="listbox" aria-label="Matching places">
+            <ul className="divide-y divide-slate-200 overflow-hidden rounded-card border border-slate-200 bg-white" aria-label="Matching places">
               {results.map((r) => {
                 const isSelected = selected?.latitude === r.latitude && selected?.longitude === r.longitude;
                 return (
                   <li key={`${r.latitude},${r.longitude}`}>
                     <button
                       type="button"
-                      role="option"
-                      aria-selected={isSelected}
+                      aria-pressed={isSelected}
                       onClick={() => onSelect(r)}
                       className={cn(
                         'flex w-full items-start gap-3 px-4 py-3 text-left text-sm hover:bg-slate-50',
@@ -155,6 +161,9 @@ export function LocationSearch({ onSelect, selected }: LocationSearchProps) {
               })}
             </ul>
           ) : null}
+          <p role="status" className="sr-only">
+            {loading ? 'Searching' : results.length > 0 ? `${results.length} matching place${results.length === 1 ? '' : 's'}` : ''}
+          </p>
           {error ? (
             <p id="location-query-error" role="alert" className="text-sm text-alert-foreground">
               {error}
@@ -162,7 +171,7 @@ export function LocationSearch({ onSelect, selected }: LocationSearchProps) {
           ) : null}
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div id="location-mode-panel" role="tabpanel" aria-labelledby="location-mode-pin" className="flex flex-col gap-2">
           <p className="text-sm text-slate-600">Tap the map to place a pin where you want to watch.</p>
           <div className="h-72 overflow-hidden rounded-card border border-slate-200">
             <HazardMap
